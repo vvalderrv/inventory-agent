@@ -13,6 +13,10 @@ indent_size = 4
 [*.{json,yaml,yml}]
 indent_size = 2
 
+# gofmt uses tabs for indentation.
+[{*.go,go.mod,go.sum}]
+indent_style = tab
+
 [*.{md,markdown}]
 max_line_length = 80
 

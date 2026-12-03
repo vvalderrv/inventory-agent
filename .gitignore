@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Built programs
+/bin/
+/dist/
+/inventory-agent
+/inventory-server
+
+# Test binaries and coverage reports
+*.test
+*.out
+coverage.html
+
+# Go workspace files are local to one machine
+go.work
+go.work.sum
