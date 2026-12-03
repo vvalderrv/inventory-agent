@@ -4,6 +4,7 @@
 version = 1
 
 [[annotations]]
-path = ["LICENSE"]
+# llms.txt must start with its title, so it cannot carry a header.
+path = ["LICENSE", "llms.txt"]
 SPDX-License-Identifier = "Apache-2.0"
 SPDX-FileCopyrightText = "2026 The inventory-agent Authors"

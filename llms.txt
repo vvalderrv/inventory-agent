@@ -1,0 +1,51 @@
+# inventory-agent
+
+> A lightweight agent that runs on each host and reports inventory to a
+> central server: whether the host is up or down, its OS name and
+> version, and its TLS certificates. Written in Go, for Linux first,
+> under the Apache-2.0 license. Planning is complete and no code exists
+> yet.
+
+This file is an index, not a copy. The pages below hold the detail and
+stay current; read them rather than relying on this summary.
+
+To pick up work on this project:
+
+1. Read `AGENTS.md`. It holds the rules and the order to read things.
+2. Read the wiki Home page for the current status and the next step.
+3. Read the wiki planning page for the decisions and their sources.
+4. Read the open issues, starting with the ones labeled `in progress`.
+5. Make sure an issue is open before any action, and keep its status
+   up to date.
+
+## Start here
+
+- [AGENTS.md](https://github.com/vvalderrv/inventory-agent/blob/main/AGENTS.md): Rules for AI coding agents in this repository, and what to read first
+- [Wiki Home page](https://github.com/vvalderrv/inventory-agent/wiki): Where the project stands today, what is next, and what waits on the owner
+- [Wiki planning page](https://github.com/vvalderrv/inventory-agent/wiki/Planning-Phase:-inventory%E2%80%90agent): Goal, requirements, working rules, scope, and every decision with its sources
+
+## Tasks
+
+- [Open issues](https://github.com/vvalderrv/inventory-agent/issues): Every task has an issue; labels show the area and the status
+- [Issues in progress](https://github.com/vvalderrv/inventory-agent/issues?q=is%3Aissue+is%3Aopen+label%3A%22in+progress%22): Work that has started
+- [Blocked issues](https://github.com/vvalderrv/inventory-agent/issues?q=is%3Aissue+is%3Aopen+label%3Ablocked): Work that is stuck, with a comment that says why
+- [Future issues](https://github.com/vvalderrv/inventory-agent/issues?q=is%3Aissue+is%3Aopen+label%3Afuture): Work that is not in the first version
+
+## Contribution standards
+
+- [Contribution guidelines](https://github.com/lfreleng-actions/.github/blob/main/AGENTS.md): Commit format, signing and sign-off, hooks, testing gates and pull request review cycles
+- [Commit message rules](https://github.com/vvalderrv/inventory-agent/blob/main/.gitlint): The gitlint settings this repository enforces
+- [Pre-commit hooks](https://github.com/vvalderrv/inventory-agent/blob/main/.pre-commit-config.yaml): The checks that run before each commit; install with `prek install -t pre-commit -t commit-msg`
+- [Licensing metadata](https://github.com/vvalderrv/inventory-agent/blob/main/REUSE.toml): REUSE annotations; every other file carries an SPDX header
+
+## Workflow building blocks
+
+- [Action catalogue](https://github.com/lfreleng-actions/.github/blob/main/profile/README.md): Categorised directory of reusable actions and workflows; use one wherever it fits the job
+- [How to pick an action](https://github.com/lfreleng-actions/.github/blob/main/llms.txt): Index of the catalogue by category, with the conventions for consuming actions
+- [GitHub Actions pinning](https://github.com/lfreleng-actions/.github/blob/main/AGENTS.md#44-github-actions-pinning): Pin remote `uses:` to a full commit SHA; never floating tags
+- [Workflow security audits](https://github.com/lfreleng-actions/.github/blob/main/AGENTS.md#45-workflow-security-audits): Audit workflow changes locally with zizmor, `auditor` persona, zero findings
+
+## Optional
+
+- [README](https://github.com/vvalderrv/inventory-agent/blob/main/README.md): Short description of the project for people
+- [License](https://github.com/vvalderrv/inventory-agent/blob/main/LICENSE): The Apache-2.0 license text
