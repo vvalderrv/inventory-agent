@@ -3,8 +3,7 @@
 > A lightweight agent that runs on each host and reports inventory to a
 > central server: whether the host is up or down, its OS name and
 > version, and its TLS certificates. Written in Go, for Linux first,
-> under the Apache-2.0 license. Planning is complete and no code exists
-> yet.
+> under the Apache-2.0 license.
 
 This file is an index, not a copy. The pages below hold the detail and
 stay current; read them rather than relying on this summary.
