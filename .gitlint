@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Commit message rules for this repository.
+
+[general]
+# Use 'search' regex semantics, which gitlint is moving to.
+regex-style-search=true
+
+# Require a conventional subject and a sign-off line.
+contrib=contrib-title-conventional-commits,contrib-body-requires-signed-off-by
+
+# Subject line: at most 50 characters.
+[title-max-length]
+line-length=50
+
+# Subject line: a capitalised type, an optional scope, an optional '!',
+# then a capitalised description. The leading '^' is needed because the
+# rule searches the whole line.
+[title-match-regex]
+regex=^[A-Z][a-zA-Z]*(\([^)]+\))?!?: [A-Z]
+
+# Body lines: at most 72 characters.
+[body-max-line-length]
+line-length=72
+
+[contrib-title-conventional-commits]
+types=Fix,Feat,Chore,Docs,Style,Refactor,Perf,Test,Revert,CI,Build
+
+# A sign-off or co-author line cannot be wrapped. Skip the body length
+# rule for a commit that has such a line longer than 72 characters.
+[ignore-by-body]
+regex=^(?=(Signed-off-by|Co-authored-by): ).{73,}
+ignore=B1
+
+# Skip the length rule on body lines that hold a URL.
+[ignore-body-lines]
+regex=(.*)https?://(.*)

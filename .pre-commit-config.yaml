@@ -1,0 +1,110 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Checks that run before each commit. Install them with:
+#   prek install -t pre-commit -t commit-msg
+#
+# The Go checks are added with the Go project skeleton.
+
+# gitlint checks the commit message, so it needs the commit-msg stage.
+# Every other hook runs at the pre-commit stage.
+default_install_hook_types: ["pre-commit", "commit-msg"]
+default_stages: ["pre-commit"]
+
+repos:
+  # General file checks. No commits straight to a protected branch.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: check-added-large-files
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-xml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+      - id: no-commit-to-branch
+        args:
+          - --branch=dev
+          - --branch=master
+          - --branch=main
+          - --branch=rc
+          - --branch=production
+
+  # Commit message format and sign-off. Rules are in .gitlint.
+  - repo: https://github.com/jorisroovers/gitlint
+    rev: acc9d9de6369b76d22cb4167029d2035e8730b98  # frozen: v0.19.1
+    hooks:
+      - id: gitlint
+
+  # YAML style. Rules are in .yamllint.
+  - repo: https://github.com/adrienverge/yamllint.git
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
+    hooks:
+      - id: yamllint
+        types: [yaml]
+
+  # Plain wording in documentation. AGENTS.md is left out: it is a set
+  # of rules, and words such as "must", "only" and "never" belong there.
+  - repo: https://github.com/btford/write-good
+    rev: ab66ce10136dfad5146e69e70f82a3efac8842c1  # frozen: v1.0.8
+    hooks:
+      - id: write-good
+        files: "\\.(rst|md|markdown|mdown|mkdn)$"
+        exclude: "^AGENTS\\.md$"
+
+  # Shell scripts.
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+
+  # Markdown style.
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
+    hooks:
+      - id: markdownlint
+        args: ["--fix"]
+
+  # Every file carries license and copyright information.
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: bffd9abdccdd86e7926c871a31564913547552c9  # frozen: v6.3.0
+    hooks:
+      - id: reuse
+
+  # GitHub workflow syntax.
+  - repo: https://github.com/kjanat/actionlint
+    rev: 1a9278318c43b72cdf644214128fb0786d210147  # frozen: v1.17
+    hooks:
+      - id: actionlint
+
+  # Spelling.
+  - repo: https://github.com/codespell-project/codespell
+    rev: 57b21406f092110c18776e39b0bda50d37c945c8  # frozen: v2.4.3
+    hooks:
+      - id: codespell
+
+  # Actions in workflows are pinned to a commit.
+  - repo: https://github.com/lfreleng-actions/gha-workflow-linter
+    rev: 80d9774094fc2ea3ae6bbb5bdf9dea7f40e8ff37  # frozen: v1.13.0
+    hooks:
+      - id: gha-workflow-linter
+
+  # GitHub action and workflow files match their schema, and every
+  # workflow job sets a time limit.
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: d1da4c0f8c655437c971dd11256394e34b4dbedd  # frozen: 0.40.0
+    hooks:
+      - id: check-github-actions
+      - id: check-github-workflows
+      - id: check-jsonschema
+        name: Check GitHub Workflows set timeout-minutes
+        args:
+          - --builtin-schema
+          - github-workflows-require-timeout
+        files: ^\.github/workflows/[^/]+$
+        types:
+          - yaml

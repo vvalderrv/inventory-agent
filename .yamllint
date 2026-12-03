@@ -1,0 +1,12 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+extends: default
+
+rules:
+  empty-lines:
+    max-end: 1
+  comments:
+    min-spaces-from-content: 1
+    level: error
