@@ -10,8 +10,6 @@ central server.
 
 ## Status
 
-Planning is complete. No code exists yet.
-
 The wiki Home page shows the current status and the next step:
 
 <https://github.com/vvalderrv/inventory-agent/wiki>
@@ -20,7 +18,7 @@ The wiki Home page shows the current status and the next step:
 
 - Whether a host is up or down.
 - The OS name and version.
-- TLS certificates and their details, such as the expiration date.
+- TLS certificates and their details, such as the date they expire.
 
 ## How the project runs
 

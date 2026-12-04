@@ -5,7 +5,7 @@
 # Checks that run before each commit. Install them with:
 #   prek install -t pre-commit -t commit-msg
 #
-# The Go checks are added with the Go project skeleton.
+# The Go checks need Go and golangci-lint installed on the machine.
 
 # gitlint checks the commit message, so it needs the commit-msg stage.
 # Every other hook runs at the pre-commit stage.
@@ -119,3 +119,35 @@ repos:
         files: ^\.github/workflows/[^/]+$
         types:
           - yaml
+
+  # Go checks. They use the Go and the golangci-lint installed on the
+  # machine, so the Go version comes from go.mod. The order matters:
+  # format first, then tidy, then vet, then lint. They run on every
+  # commit: a commit that only deletes a Go file can break the build,
+  # and a hook that waits for a matching file would skip it.
+  - repo: local
+    hooks:
+      - id: go-fmt
+        name: go format (gofmt + goimports)
+        entry: golangci-lint fmt
+        language: system
+        always_run: true
+        pass_filenames: false
+      - id: go-mod-tidy
+        name: go mod tidy
+        entry: go mod tidy
+        language: system
+        always_run: true
+        pass_filenames: false
+      - id: go-vet
+        name: go vet
+        entry: go vet ./...
+        language: system
+        always_run: true
+        pass_filenames: false
+      - id: golangci-lint
+        name: golangci-lint
+        entry: golangci-lint run --timeout=5m
+        language: system
+        always_run: true
+        pass_filenames: false
