@@ -1,0 +1,40 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Builds, tests, lints and audits the Go code on every pull request.
+# The work is done by the reusable Go workflow from lfreleng-actions:
+# build, tests with the race detector, golangci-lint, govulncheck, and
+# a scan of the dependencies for known vulnerabilities. The gosec and
+# staticcheck checks run inside golangci-lint, see .golangci.yml.
+name: "Build/Test"
+
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches:
+      - main
+
+# A new push to a pull request stops the run for the older push.
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+jobs:
+  build-test:
+    name: "Build/Test"
+    permissions:
+      contents: read  # check out the code
+      pull-requests: read  # the reusable workflow reads pull request data
+    # yamllint disable-line rule:line-length
+    uses: lfreleng-actions/go-workflows/.github/workflows/build-test.yaml@6197a51beb75a2f488ff5fbe29ec3b9b912160a7  # v0.8.2
+    with:
+      # Go 1.27 needs golangci-lint v2.13.0 or newer. The workflow's
+      # default is older. Keep this the same as the version developers
+      # run locally.
+      lint_version: "v2.15.0"
