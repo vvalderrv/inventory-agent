@@ -158,3 +158,12 @@ repos:
         language: system
         always_run: true
         pass_filenames: false
+      # TEST ONLY. NOT FOR MERGE. This hook passes on a contributor's
+      # machine and fails on a GitHub runner, where the variable CI is
+      # set. It proves that a failing hook fails the linting check.
+      - id: test-fails-in-ci
+        name: TEST ONLY - fails in CI
+        entry: sh -c 'test -z "${CI:-}"'
+        language: system
+        always_run: true
+        pass_filenames: false
