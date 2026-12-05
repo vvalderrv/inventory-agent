@@ -69,7 +69,7 @@ jobs:
 
       - name: "Fail on any finding"
         # yamllint disable-line rule:line-length
-        uses: lfreleng-actions/.github/actions/findings-ratchet@00a7b25f214dc5455fca393c3013eccb83f8452d  # v0.23.2
+        uses: lfreleng-actions/.github/actions/findings-ratchet@92d676d006ece545f46a3ce022d13c5da01e36a7  # v0.23.3
         with:
           head-sarif: ${{ steps.audit.outputs['sarif-file'] }}
           head-root: ${{ github.workspace }}
