@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 The inventory-agent Authors
 
-# Builds, tests, lints and audits the Go code on every pull request.
+# Builds, tests, lints and audits the Go code on every pull request,
+# and again on every change that lands on main. A merge commit is new
+# code that no pull request run tested as merged, and the run on main
+# shows the state of main itself.
 # The work is done by the reusable Go workflow from lfreleng-actions:
 # build, tests with the race detector, golangci-lint, govulncheck, and
 # a scan of the dependencies for known vulnerabilities. The gosec and
@@ -12,15 +15,23 @@ name: "Build/Test"
 # yamllint disable-line rule:truthy
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
   pull_request:
     types: [opened, reopened, synchronize]
     branches:
       - main
 
-# A new push to a pull request stops the run for the older push.
+# A new push to a pull request stops the run for the older push. Every
+# other run gets a group of its own, from its run ID. A run on main
+# then never waits and is never stopped, so every merge gets its own
+# result. With one shared group for main, GitHub would cancel a waiting
+# run when the next merge arrives.
 concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: true
+  # yamllint disable-line rule:line-length
+  group: "${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # No permissions by default. The job below asks for what it needs.
 permissions: {}
