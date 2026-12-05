@@ -1,0 +1,199 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Scans the repository with aislop, a scanner for the low-quality
+# patterns AI coding agents leave behind. On a pull request, any
+# finding in a file the pull request changes fails the run. This is
+# the same rule the contributor runs locally before a push.
+#
+# How it works:
+#   1. Go and golangci-lint are installed first, at the versions this
+#      project uses. The linter aislop bundles is older than Go 1.27
+#      and cannot read this code. aislop prefers one found on the path.
+#   2. aislop scans the whole repository on every run. So every run
+#      proves that each engine can read the code.
+#   3. The last step reads the report. It fails when an engine did not
+#      run, and when a file the pull request changed has a finding.
+#      Findings in files the pull request did not touch do not count.
+#      On a manual run every finding counts.
+#
+# It runs on every pull request, with no path filter. A check that is
+# skipped stays "pending", and a required check that is pending blocks
+# the merge.
+name: "AI Slop Scan"
+
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+  pull_request:
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+# Runs for one pull request wait in line. None is cancelled.
+concurrency:
+  group: "aislop-${{ github.ref }}"
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  scan:
+    name: "AI Slop Scan"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read  # check out the code to scan it
+    steps:
+      # Load the list of hosts this job may reach, then block all
+      # other outgoing connections.
+      # yamllint disable-line rule:line-length
+      - uses: lfreleng-actions/harden-runner-block-action@65ff87957e1cac2de3203a85dbb07c31810321cb  # v0.16.4
+        with:
+          # yamllint disable-line rule:line-length
+          config: "lfreleng-actions//.github/harden-runner/lfreleng-actions/allow_list.txt@6e6cab073a93c0d58e4e8846d44e1cbddbac975b"  # v0.21.0
+
+      - name: "Harden runner (block)"
+        # yamllint disable-line rule:line-length
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            ${{ env.CONNECTION_ALLOW_LIST }}
+
+      - name: "Check out the repository"
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Two commits: on a pull request this is the merge commit and
+          # its first parent, the base. The last step compares them.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: "Set up Go"
+        # yamllint disable-line rule:line-length
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # Install only. aislop runs the linter itself. Keep the version
+      # the same as in build-test.yaml.
+      - name: "Install golangci-lint"
+        # yamllint disable-line rule:line-length
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a  # v9.3.0
+        with:
+          version: "v2.15.0"
+          install-only: true
+
+      - name: "Run aislop scan"
+        id: scan
+        # yamllint disable-line rule:line-length
+        uses: lfreleng-actions/aislop-scan-action@e5f33a90a9ae5e40f247c73e3fc3f1bda6ff1b77  # v0.8.0
+        with:
+          scan-mode: full
+
+      - name: "Check the report"
+        shell: bash
+        env:
+          REPORT_FILE: ${{ steps.scan.outputs['report-file'] }}
+          EVENT_NAME: ${{ github.event_name }}
+          # Notices aislop writes when one of its own audits could not
+          # run, for example when a package registry did not answer.
+          # They say nothing about the code, so they do not count.
+          # yamllint disable-line rule:line-length
+          COVERAGE_RULES: "security/dependency-audit-skipped,dotnet/projects-skipped,cppcheck/chunks-skipped"
+        run: |
+          set -euo pipefail
+
+          if [ -z "${REPORT_FILE}" ] || [ ! -f "${REPORT_FILE}" ]; then
+            echo "::error::aislop report not found: ${REPORT_FILE}"
+            exit 1
+          fi
+          if ! jq -e '.diagnostics | type == "array"' \
+              "${REPORT_FILE}" > /dev/null; then
+            echo "::error::the report has no list of findings;" \
+                 "the scan did not run"
+            exit 1
+          fi
+
+          # An engine that could not run reports no findings. That is
+          # a failed scan, not a clean one.
+          failed="$(jq -r '
+            [ (.engines // {} | to_entries[]
+               | select(.value.failed == true) | .key),
+              ((.coverage.failedEngines // [])[]) ]
+            | unique | join(", ")' "${REPORT_FILE}")"
+          if [ -n "${failed}" ]; then
+            echo "::error::aislop engine did not run: ${failed}"
+            exit 1
+          fi
+
+          # On a pull request HEAD is the merge commit, and its first
+          # parent is the base. Their difference is what the pull
+          # request changes, even if the base branch moved since.
+          #
+          # A finding is left out only when it sits in a file of this
+          # repository that the pull request did not change. Every
+          # other finding counts. That covers findings aislop reports
+          # for the whole repository, with the path "." or no path,
+          # such as a linter that stopped with an error.
+          #
+          # The names are read NUL-separated: by line, git puts quotes
+          # around a name that holds a quote or a backslash, and a
+          # finding in that file would not match.
+          names() {
+            local out="$1"
+            shift
+            local expected got
+            "$@" | jq -Rsc 'split("\u0000") | map(select(length > 0))' \
+              > "${out}"
+            expected="$("$@" | tr -cd '\000' | wc -c)"
+            got="$(jq 'length' "${out}")"
+            if [ "${expected}" -ne "${got}" ]; then
+              echo "::error::could not read a list of file names:" \
+                   "git wrote ${expected}, read ${got}"
+              exit 1
+            fi
+          }
+
+          lists="$(mktemp -d)"
+          if [ "${EVENT_NAME}" = 'pull_request' ]; then
+            names "${lists}/changed.json" \
+              git diff --name-only -z 'HEAD^1' HEAD
+            names "${lists}/tracked.json" git ls-files -z
+            all='false'
+            scope='files this pull request changes'
+          else
+            echo '[]' > "${lists}/changed.json"
+            echo '[]' > "${lists}/tracked.json"
+            all='true'
+            scope='all files'
+          fi
+
+          findings="$(jq -r \
+            --slurpfile changed "${lists}/changed.json" \
+            --slurpfile tracked "${lists}/tracked.json" \
+            --arg all "${all}" \
+            --arg skip "${COVERAGE_RULES}" '
+            ($skip | split(",")) as $notice
+            | ($changed[0] | map({key: ., value: true}) | from_entries)
+              as $inchange
+            | ($tracked[0] | map({key: ., value: true}) | from_entries)
+              as $inrepo
+            | .diagnostics[]
+            | select(.rule as $r | $notice | index($r) | not)
+            | (.filePath // "") as $f
+            | select($all == "true"
+                     or ($inchange[$f] // false)
+                     or (($inrepo[$f] // false) | not))
+            | "\(if $f == "" then "(no file)" else $f end)"
+              + ":\(.line // 0) \(.rule)"' \
+            "${REPORT_FILE}")"
+
+          if [ -n "${findings}" ]; then
+            echo "::error::aislop findings in ${scope}:"
+            printf '%s\n' "${findings}"
+            exit 1
+          fi
+          echo "aislop: no findings in ${scope}; all engines ran"
