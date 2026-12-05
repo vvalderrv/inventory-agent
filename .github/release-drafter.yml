@@ -1,0 +1,125 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Settings for Release Drafter. Two things read this file:
+#   - the autolabeler, which puts a label on each pull request from
+#     the type at the start of its title
+#   - the release notes draft, which sorts merged pull requests into
+#     the categories below by those labels
+#
+# The labels and the categories are the ones lfreleng-actions uses.
+
+name-template: "v$RESOLVED_VERSION"
+tag-template: "v$RESOLVED_VERSION"
+change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
+sort-direction: ascending
+
+# A change goes into the first category it matches, and only that one.
+# The order runs from the largest version step to the smallest, so the
+# first match is always the largest step the change calls for.
+categories:
+  - title: "Breaking Change"
+    semver-increment: "major"
+    exclusive: true
+    when:
+      labels:
+        - "breaking-change"
+  - title: "New Features"
+    semver-increment: "minor"
+    exclusive: true
+    when:
+      labels:
+        - "enhancement"
+        - "feature"
+  - title: "Bug Fixes"
+    semver-increment: "patch"
+    exclusive: true
+    when:
+      labels:
+        - "fix"
+        - "bugfix"
+        - "bug"
+  - title: "Performance"
+    semver-increment: "patch"
+    exclusive: true
+    when:
+      labels:
+        - "performance"
+  - title: "Maintenance"
+    semver-increment: "patch"
+    exclusive: true
+    when:
+      labels:
+        - "chore"
+        - "documentation"
+        - "maintenance"
+        - "repo"
+        - "dependencies"
+        - "github_actions"
+        - "refactor"
+        - "style"
+        - "build"
+        - "revert"
+  - title: "Code Quality"
+    semver-increment: "patch"
+    exclusive: true
+    when:
+      labels:
+        - "code-quality"
+        - "CI"
+        - "test"
+
+# One label per pull request, from the type at the start of the title.
+# The types are the ones .gitlint allows. A "!" before the colon marks
+# a breaking change.
+#
+# sync-labels: when a title is edited, take away the labels from the
+# rules below that no longer match. Without it the old label stays,
+# and a title corrected from "Feat!:" to "Fix:" would still count as
+# a breaking change. Labels that are not in the rules, such as
+# "setup", are left alone.
+sync-labels: true
+autolabeler:
+  - label: "breaking-change"
+    title:
+      - '/^[a-z]+(\([^)]+\))?!:/i'
+  - label: "feature"
+    title:
+      - '/^feat(\([^)]+\))?:/i'
+  - label: "bug"
+    title:
+      - '/^fix(\([^)]+\))?:/i'
+  - label: "refactor"
+    title:
+      - '/^refactor(\([^)]+\))?:/i'
+  - label: "code-quality"
+    title:
+      - '/^test(\([^)]+\))?:/i'
+  - label: "CI"
+    title:
+      - '/^ci(\([^)]+\))?:/i'
+  - label: "chore"
+    title:
+      - '/^chore(\([^)]+\))?:/i'
+  - label: "documentation"
+    title:
+      - '/^docs(\([^)]+\))?:/i'
+  - label: "style"
+    title:
+      - '/^style(\([^)]+\))?:/i'
+  - label: "performance"
+    title:
+      - '/^perf(\([^)]+\))?:/i'
+  - label: "revert"
+    title:
+      - '/^revert(\([^)]+\))?:/i'
+  - label: "build"
+    title:
+      - '/^build(\([^)]+\))?:/i'
+
+version-resolver:
+  default: patch
+
+template: |
+  $CHANGES
