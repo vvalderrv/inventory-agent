@@ -1,0 +1,39 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Dependabot opens a pull request when something this project pins has
+# a newer version: the actions and reusable workflows the workflows
+# use, and the Go packages in go.mod.
+#
+# cooldown: a new release must be at least 7 days old before it is
+# proposed. A release that turns out to be bad or tampered with is
+# usually found and pulled within days. Releases from lfreleng-actions
+# are left out of the wait for the actions, as lfreleng-actions does.
+#
+# commit-message prefix: the pull request title starts with "Chore:",
+# so it passes the title check and gets the label "chore".
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "Chore"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "lfreleng-actions/*"
+    open-pull-requests-limit: 15
+
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "Chore"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 15
