@@ -1,0 +1,40 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Puts a label on each pull request, from the type at the start of its
+# title. "Feat:" gets "feature", "Fix:" gets "bug", and so on. The
+# rules are in .github/release-drafter.yml. The work is done by the
+# reusable workflow from lfreleng-actions.
+#
+# It runs on the "pull_request" trigger only. A pull request from a
+# fork gets no label this way: GitHub gives a workflow the right to
+# write labels on a fork pull request only through the stronger
+# "pull_request_target" trigger, which is left out here on purpose.
+# For a fork pull request the job is skipped, which counts as a
+# success, and the owner adds the label by hand.
+name: "Auto Label"
+
+# yamllint disable-line rule:truthy
+on:
+  pull_request:
+    # "edited" matters: a changed title must be labeled again.
+    types: [opened, synchronize, reopened, edited]
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+# Runs for one pull request wait in line. None is cancelled.
+concurrency:
+  group: "autolabeler-pr-${{ github.event.pull_request.number }}"
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  autolabel:
+    name: "Label PR"
+    permissions:
+      contents: read  # read .github/release-drafter.yml
+      pull-requests: write  # put the label on the pull request
+    # yamllint disable-line rule:line-length
+    uses: lfreleng-actions/generic-workflows/.github/workflows/autolabeler.yaml@7b5720020b61b6aead324badce794089cc2ae208  # v0.8.2
