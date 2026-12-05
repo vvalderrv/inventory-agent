@@ -1,0 +1,41 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Checks the title of every pull request: a type from the allowed
+# list, then a description. On a pull request with one commit, the
+# title must also match the commit subject.
+#
+# One exception, which is the reusable workflow's default: Dependabot
+# shortens a long commit subject by dropping the "from <old> to <new>"
+# version part, while the title keeps it. That one difference is
+# allowed, for Dependabot only.
+#
+# The work is done by the reusable workflow from lfreleng-actions. Its
+# default list of types is the same as the list in .gitlint.
+name: "Semantic Pull Request"
+
+# yamllint disable-line rule:truthy
+on:
+  pull_request:
+    # "edited" matters: a changed title must be checked again.
+    types: [opened, reopened, edited, synchronize]
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+# Runs for one pull request wait in line. None is cancelled, so the
+# last change to the title or the commits always gets its own check.
+concurrency:
+  group: "semantic-pull-request-${{ github.ref }}"
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  semantic-pull-request:
+    name: "Semantic Pull Request"
+    permissions:
+      contents: read  # needed by the reusable workflow's job
+      pull-requests: read  # read the title and the commits
+    # yamllint disable-line rule:line-length
+    uses: lfreleng-actions/generic-workflows/.github/workflows/semantic-pull-request.yaml@7b5720020b61b6aead324badce794089cc2ae208  # v0.8.2
