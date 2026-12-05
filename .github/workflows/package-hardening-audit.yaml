@@ -1,0 +1,40 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Grades how well the package manager setup is hardened: lock files
+# present, dependencies pinned, a waiting time before new releases are
+# used, Dependabot cooldowns, and harden-runner in the workflows. The
+# work is done by the reusable workflow from lfreleng-actions.
+#
+# For now the audit reports and does not fail the run
+# (audit_permit_fail). The reusable workflow is built to be adopted
+# that way: make the check required first, bring the findings to
+# zero, then set audit_permit_fail to false.
+name: "Package Hardening Audit"
+
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+  pull_request:
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+# Runs for one pull request wait in line. None is cancelled.
+concurrency:
+  group: "package-hardening-audit-${{ github.ref }}"
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  package-hardening-audit:
+    name: "Audit package manager hardening"
+    permissions:
+      contents: read  # check out the code to audit it
+    # yamllint disable-line rule:line-length
+    uses: lfreleng-actions/security-workflows/.github/workflows/package-hardening-audit.yaml@7068945721777165a83b8ddcda5e105f95c706fb  # v0.11.0
+    with:
+      audit_permit_fail: true
+      # Release waiting times are set through Dependabot cooldowns.
+      cooldown_strategy: "dependabot"
