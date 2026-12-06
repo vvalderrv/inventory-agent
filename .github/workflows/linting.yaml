@@ -1,0 +1,57 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Runs the pre-commit hooks from .pre-commit-config.yaml on every pull
+# request. A contributor who skips the hooks on their own machine is
+# caught here. The work is done by the reusable workflow from
+# lfreleng-actions, which runs the hooks with prek.
+#
+# Seven hooks are left out, see skip_hooks below:
+# - The four Go hooks need Go and golangci-lint on the machine, and
+#   the reusable workflow does not install them. The "Build/Test"
+#   workflow covers format, vet and lint. "go mod tidy" is tracked in
+#   issue #83.
+# - gitlint checks commit messages, not files. It needs more setup
+#   before it can run here, tracked in issue #84.
+# - gitleaks scans what is staged for a commit. Here the code is
+#   checked out clean and nothing is staged, so it would pass having
+#   scanned nothing. A scan for secrets in CI is tracked in issue #87.
+# - no-commit-to-branch guards a commit made on a contributor's
+#   machine. Here Git is not on a named branch, so it would always
+#   pass. On GitHub the ruleset for main refuses a direct push.
+# A hook that cannot check anything here is left out, so that a green
+# check never stands for a check that did not happen.
+#
+# The runner records where the hooks connect and blocks nothing: that
+# is the default of the reusable workflow. Blocking is tracked in
+# issue #85.
+name: "Linting"
+
+# It runs on the "pull_request" trigger only. Every change reaches
+# main through a pull request.
+# yamllint disable-line rule:truthy
+on:
+  pull_request:
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+# Runs for one pull request wait in line. None is cancelled.
+concurrency:
+  group: "linting-${{ github.ref }}"
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  linting:
+    name: "Linting"
+    permissions:
+      contents: read  # check out the code to run the hooks on it
+    # yamllint disable-line rule:line-length
+    uses: lfreleng-actions/generic-workflows/.github/workflows/linting.yaml@7b5720020b61b6aead324badce794089cc2ae208  # v0.8.2
+    with:
+      # One list of hook ids, separated by spaces.
+      skip_hooks: >-
+        go-fmt go-mod-tidy go-vet golangci-lint
+        gitlint gitleaks no-commit-to-branch

@@ -15,13 +15,20 @@ default_stages: ["pre-commit"]
 repos:
   # General file checks. No private keys. No commits straight to a
   # protected branch.
+  # Two hooks get an extra argument so that they also work in CI,
+  # where the code is checked out clean and nothing is staged:
+  # without "--enforce-all" the large file check looks only at newly
+  # staged files, and without "--assume-in-merge" the merge conflict
+  # check does nothing outside a merge.
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       - id: trailing-whitespace
       - id: check-added-large-files
+        args: ["--enforce-all"]
       - id: check-json
       - id: check-merge-conflict
+        args: ["--assume-in-merge"]
       - id: check-xml
       - id: check-yaml
       - id: detect-private-key
