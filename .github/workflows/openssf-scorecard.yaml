@@ -1,0 +1,49 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Grades the security practices of this repository with the OpenSSF
+# Scorecard: pinned dependencies, token permissions, branch protection,
+# code review, and more. The work is done by the reusable workflow from
+# lfreleng-actions.
+#
+# The results are published, by the owner's decision: they go to the
+# public Scorecard API, and to the code scanning page of this
+# repository. A run that is started by hand publishes too, and replaces
+# the current score.
+#
+# The Scorecard API checks this file and rejects the results when it
+# has top-level "env" or "defaults", a write permission at the top
+# level, or "id-token: write" on any other job. Keep it that way.
+name: "OpenSSF Scorecard"
+
+# It does not run on pull requests: Scorecard grades the repository as
+# a whole, from its default branch.
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+  # The Branch-Protection check needs a new run when the rules change.
+  branch_protection_rule:
+  # Once a week, so the score stays current when the repository is
+  # quiet. Mondays at 03:23 UTC.
+  schedule:
+    - cron: "23 3 * * 1"
+  push:
+    branches:
+      - main
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+jobs:
+  openssf-scorecard:
+    name: "OpenSSF Scorecard"
+    permissions:
+      contents: read  # check out the code
+      security-events: write  # upload the results to code scanning
+      id-token: write  # publish the results, signed in through OIDC
+      actions: read  # the upload reads information about the run
+    # Scorecard uses no cache. Read-only keeps a run from writing one.
+    cache-mode: read
+    # yamllint disable-line rule:line-length
+    uses: lfreleng-actions/security-workflows/.github/workflows/openssf-scorecard.yaml@7068945721777165a83b8ddcda5e105f95c706fb  # v0.11.0
