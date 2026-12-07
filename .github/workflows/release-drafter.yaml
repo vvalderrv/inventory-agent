@@ -1,0 +1,80 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Keeps a draft of the next release notes up to date. After every
+# change that lands on main, Release Drafter reads the merged pull
+# requests, sorts them by their labels, and writes the draft release.
+# The categories and the version steps are in
+# .github/release-drafter.yml. The labels come from the "Auto Label"
+# workflow.
+#
+# A draft is not a release. Publishing a release is a separate step,
+# done by a person.
+#
+# The steps are the ones lfreleng-actions uses for its own release
+# drafts.
+name: "Release Drafter"
+
+# It does not run on pull requests: the draft is built from what is
+# merged. The manual trigger rebuilds the draft by hand, for example
+# after a run was missed. A manual run can be started from any branch,
+# so the job below runs for main only.
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+# Each run builds the whole draft again, so only the newest run
+# matters. A newer run stops the older one.
+concurrency:
+  group: "release-drafter-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  update-release-draft:
+    name: "Update Release Draft"
+    # Only for main. The action takes the branch of the run as the
+    # target of the release, so a manual run from another branch would
+    # write that branch into the draft for main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # create and update the draft release
+    steps:
+      # Load the list of hosts this job may reach, then block all
+      # other outgoing connections.
+      # yamllint disable-line rule:line-length
+      - uses: lfreleng-actions/harden-runner-block-action@65ff87957e1cac2de3203a85dbb07c31810321cb  # v0.16.4
+        with:
+          # yamllint disable-line rule:line-length
+          config: "lfreleng-actions//.github/harden-runner/lfreleng-actions/allow_list.txt@6e6cab073a93c0d58e4e8846d44e1cbddbac975b"  # v0.21.0
+
+      - name: "Harden runner (block)"
+        # yamllint disable-line rule:line-length
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            ${{ env.CONNECTION_ALLOW_LIST }}
+
+      # The action reads .github/release-drafter.yml through the GitHub
+      # API, so the code is not checked out.
+      - name: "Update the draft release"
+        # yamllint disable-line rule:line-length
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea  # v7.11.0
+        with:
+          # The start of the list of changes. The action lists what
+          # changed since the last published release, and without one
+          # it finds nothing. This repository has no release yet, so
+          # the list starts after its first commit.
+          # REMOVE this input once the first release is published.
+          # While it is set, it wins over the last release, and every
+          # draft would list all changes again. Tracked in issue #7.
+          from: "aaa4b99364f83b1b720457bed23d38b42e3b91ad"
