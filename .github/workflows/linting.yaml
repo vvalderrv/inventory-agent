@@ -25,9 +25,10 @@
 # each commit of the pull request, see commit_range below. The rules
 # are in .gitlint.
 #
-# The runner records where the hooks connect and blocks nothing: that
-# is the default of the reusable workflow. Blocking is tracked in
-# issue #85.
+# The runner blocks every outgoing connection that is not on the
+# allow-list of the reusable workflow. The hosts the hooks need were
+# read from a run and compared with that list, see issue #85. A hook
+# that needs a new host fails here until the host is added.
 name: "Linting"
 
 # It runs on the "pull_request" trigger only. Every change reaches
@@ -63,3 +64,7 @@ jobs:
       # gitlint would not run at all.
       # yamllint disable-line rule:line-length
       commit_range: "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+      # Deny outgoing traffic by default, allow by exception. The
+      # default of the reusable workflow is "audit", which only
+      # records the traffic.
+      harden_runner_egress: "block"
