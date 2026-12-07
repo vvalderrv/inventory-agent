@@ -10,6 +10,12 @@
 # build, tests with the race detector, golangci-lint, govulncheck, and
 # a scan of the dependencies for known vulnerabilities. The gosec and
 # staticcheck checks run inside golangci-lint, see .golangci.yml.
+#
+# The last job, "Build/Test Result", passes only when every job of
+# the reusable workflow passed. The ruleset for main can require that
+# one check. Its name does not change. Two jobs of the reusable
+# workflow carry the Go version in their name, which changes with
+# go.mod. See issue #97.
 name: "Build/Test"
 
 # yamllint disable-line rule:truthy
@@ -49,3 +55,31 @@ jobs:
       # default is older. Keep this the same as the version developers
       # run locally.
       lint_version: "v2.15.0"
+
+  result:
+    name: "Build/Test Result"
+    needs: build-test
+    # Run also when a job above failed or was cancelled. A required
+    # check that is skipped counts as passed, so this job must never be
+    # skipped.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # This job needs no access. It reads one value and makes no
+    # network connection, so it has no runner hardening step: loading
+    # the allow-list would be its only outgoing call.
+    permissions: {}
+    steps:
+      - name: "Fail unless every Build/Test job passed"
+        shell: bash
+        env:
+          RESULT: ${{ needs.build-test.result }}
+        run: |
+          set -euo pipefail
+          echo "Result of the Build/Test jobs: ${RESULT}"
+          if [ "${RESULT}" != "success" ]; then
+            echo "::error::Build/Test did not pass: ${RESULT}." \
+              "See the failed job above."
+            exit 1
+          fi
+          echo "Every Build/Test job passed."
