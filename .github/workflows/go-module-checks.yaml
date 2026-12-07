@@ -1,0 +1,105 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The inventory-agent Authors
+
+# Checks the Go module files on every pull request:
+#   1. "go mod tidy -diff": go.mod and go.sum are tidy. The command
+#      changes no file. It prints what is missing or left over, and it
+#      fails when there is anything to print. It runs first, on the
+#      files as they were committed.
+#   2. "go mod download": fetch every dependency. While it downloads,
+#      Go compares each module with its hash in go.sum, and stops
+#      with an error when they differ. This is the check against
+#      go.sum.
+#   3. "go mod verify": the downloaded modules still match the hashes
+#      Go recorded when it downloaded them. It finds a module that
+#      was changed after the download. It does not read go.sum, and
+#      it skips a module that was not downloaded, so step 2 has to
+#      run before it.
+#
+# The contributor's own machine runs "go mod tidy" before each commit.
+# This workflow is the same check in the repository, for a contributor
+# who skipped it. The "Build/Test" workflow runs none of the three
+# commands.
+#
+# The package hardening audit looks for the third command in the
+# workflow files of this repository.
+#
+# It runs on every pull request, with no path filter. A check that is
+# skipped stays "pending", and a required check that is pending blocks
+# the merge.
+name: "Go Module Checks"
+
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+  pull_request:
+
+# No permissions by default. The job below asks for what it needs.
+permissions: {}
+
+# Runs for one pull request wait in line. None is cancelled.
+concurrency:
+  group: "go-module-checks-${{ github.ref }}"
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  go-module-checks:
+    name: "Go Module Checks"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read  # check out the code to check it
+    steps:
+      # Load the list of hosts this job may reach, then block all
+      # other outgoing connections.
+      # yamllint disable-line rule:line-length
+      - uses: lfreleng-actions/harden-runner-block-action@65ff87957e1cac2de3203a85dbb07c31810321cb  # v0.16.4
+        with:
+          # yamllint disable-line rule:line-length
+          config: "lfreleng-actions//.github/harden-runner/lfreleng-actions/allow_list.txt@6e6cab073a93c0d58e4e8846d44e1cbddbac975b"  # v0.21.0
+
+      - name: "Harden runner (block)"
+        # yamllint disable-line rule:line-length
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            ${{ env.CONNECTION_ALLOW_LIST }}
+
+      - name: "Check out the repository"
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Go version comes from go.mod, as in the other workflows.
+      - name: "Set up Go"
+        # yamllint disable-line rule:line-length
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # First, before any other Go command can touch the files.
+      - name: "Check that go.mod and go.sum are tidy"
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version
+          if ! go mod tidy -diff; then
+            echo "::error::go.mod or go.sum is not tidy, or could not" \
+              "be read. Run 'go mod tidy' and commit the result."
+            exit 1
+          fi
+          echo "go.mod and go.sum are tidy."
+
+      # A runner starts with an empty module cache, and "go mod verify"
+      # skips what is not there. So the modules are downloaded first.
+      - name: "Download and verify the modules"
+        shell: bash
+        run: |
+          set -euo pipefail
+          go mod download
+          go mod verify
