@@ -7,13 +7,11 @@
 # caught here. The work is done by the reusable workflow from
 # lfreleng-actions, which runs the hooks with prek.
 #
-# Seven hooks are left out, see skip_hooks below:
+# Six hooks are left out, see skip_hooks below:
 # - The four Go hooks need Go and golangci-lint on the machine, and
 #   the reusable workflow does not install them. The "Build/Test"
-#   workflow covers format, vet and lint. "go mod tidy" is tracked in
-#   issue #83.
-# - gitlint checks commit messages, not files. It needs more setup
-#   before it can run here, tracked in issue #84.
+#   workflow covers format, vet and lint. The "Go Module Checks"
+#   workflow covers "go mod tidy".
 # - gitleaks scans what is staged for a commit. Here the code is
 #   checked out clean and nothing is staged, so it would pass having
 #   scanned nothing. A scan for secrets in CI is tracked in issue #87.
@@ -22,6 +20,10 @@
 #   pass. On GitHub the ruleset for main refuses a direct push.
 # A hook that cannot check anything here is left out, so that a green
 # check never stands for a check that did not happen.
+#
+# gitlint checks commit messages, not files. It runs here once for
+# each commit of the pull request, see commit_range below. The rules
+# are in .gitlint.
 #
 # The runner records where the hooks connect and blocks nothing: that
 # is the default of the reusable workflow. Blocking is tracked in
@@ -54,4 +56,10 @@ jobs:
       # One list of hook ids, separated by spaces.
       skip_hooks: >-
         go-fmt go-mod-tidy go-vet golangci-lint
-        gitlint gitleaks no-commit-to-branch
+        gitleaks no-commit-to-branch
+      # The commits of the pull request: every commit that is in its
+      # head and not in its base. With a range, the hooks for commit
+      # messages run too, once for each of these commits. Without it
+      # gitlint would not run at all.
+      # yamllint disable-line rule:line-length
+      commit_range: "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"

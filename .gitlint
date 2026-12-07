@@ -36,3 +36,14 @@ ignore=B1
 # Skip the length rule on body lines that hold a URL.
 [ignore-body-lines]
 regex=(.*)https?://(.*)
+
+# Dependabot writes its own commit messages, and its subject can be
+# longer than 50 characters. For a commit whose author name is exactly
+# "dependabot[bot]", skip the two length rules: the subject length
+# (T1) and the body line length (B1). Every other rule still applies
+# to it: the type, the capital letters and the sign-off.
+# An author name can be set by anyone. A commit that borrows this name
+# escapes these two rules and no others.
+[ignore-by-author-name]
+regex=^dependabot\[bot\]$
+ignore=T1,B1
