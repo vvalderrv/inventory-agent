@@ -68,7 +68,7 @@ jobs:
       # API, so the code is not checked out.
       - name: "Update the draft release"
         # yamllint disable-line rule:line-length
-        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea  # v7.11.0
+        uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7  # v8.0.0
         with:
           # The start of the list of changes. The action lists what
           # changed since the last published release, and without one
